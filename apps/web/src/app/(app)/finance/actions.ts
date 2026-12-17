@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
-  accountInput, budgetInput, debtInput, goalInput, mapCsv, recurringInput, toImportRows, transactionForm,
+  accountInput, budgetInput, debtInput, savingsGoalInput, mapCsv, recurringInput, toImportRows, transactionForm,
   type CsvMapping,
 } from '@lifeos/core';
 import { financeContext } from '@/lib/finance';
@@ -125,7 +125,7 @@ export async function copyBudgets(f: FormData) {
   ok(f, 'Budgets du mois précédent copiés.');
 }
 export async function addGoal(f: FormData) {
-  const p = goalInput.safeParse({ name: str(f, 'name'), target_amount: str(f, 'target_amount'), account_id: str(f, 'account_id'), target_date: str(f, 'target_date') });
+  const p = savingsGoalInput.safeParse({ name: str(f, 'name'), target_amount: str(f, 'target_amount'), account_id: str(f, 'account_id'), target_date: str(f, 'target_date') });
   if (!p.success) return fail(f, first(p.error, 'Objectif invalide'));
   const { supabase, uid } = await financeContext();
   const { error } = await supabase.from('savings_goals').insert({ ...p.data, user_id: uid });

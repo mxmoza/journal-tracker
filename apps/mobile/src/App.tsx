@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { overviewModel, todayIn, type OverviewModel, type OverviewRaw } from '@lifeos/core';
 import { Daily } from './Daily';
 import { Finance } from './Finance';
+import { Health, Tasks } from './Life';
 import { isConfigured, supabase } from './supabase';
 import { dark, light, s, type Colors } from './theme';
 
@@ -74,13 +75,13 @@ function Login({ c }: { c: Colors }) {
   );
 }
 
-/** Deux écrans pour l'instant : l'aperçu et le suivi quotidien. */
+/** Écrans mobiles : aperçu, suivi, tâches, santé, finances. */
 function Signed({ c }: { c: Colors }) {
-  const [tab, setTab] = useState<'overview' | 'daily' | 'finance'>('overview');
+  const [tab, setTab] = useState<'overview' | 'daily' | 'tasks' | 'health' | 'finance'>('overview');
   return (
     <View style={{ flex: 1, gap: 12 }}>
-      <View style={s.row} accessibilityRole="tablist">
-        {([['overview', 'Aperçu'], ['daily', 'Suivi'], ['finance', 'Finances']] as const).map(([k, l]) => (
+      <View style={[s.row, { flexWrap: 'wrap' }]} accessibilityRole="tablist">
+        {([['overview', 'Aperçu'], ['daily', 'Suivi'], ['tasks', 'Tâches'], ['health', 'Santé'], ['finance', 'Finances']] as const).map(([k, l]) => (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)}
             style={[s.chip, { borderColor: tab === k ? c.accent : c.border, backgroundColor: tab === k ? c.accent : 'transparent' }]}>
             <Text style={{ color: tab === k ? c.onAccent : c.text2 }}>{l}</Text>
@@ -88,7 +89,7 @@ function Signed({ c }: { c: Colors }) {
         ))}
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-        {tab === 'overview' ? <Overview c={c} /> : tab === 'daily' ? <Daily c={c} /> : <Finance c={c} />}
+        {tab === 'overview' ? <Overview c={c} /> : tab === 'daily' ? <Daily c={c} /> : tab === 'tasks' ? <Tasks c={c} /> : tab === 'health' ? <Health c={c} /> : <Finance c={c} />}
       </ScrollView>
     </View>
   );

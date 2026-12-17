@@ -12,6 +12,6 @@ export const SECTIONS = [
 ] as const;
 
 export type Section = (typeof SECTIONS)[number];
-export const CURRENT_PHASE = 3;
+export const CURRENT_PHASE = 4;
 /** Les 4 raccourcis de la barre du bas sur mobile ; le reste est sous « Plus ». */
 export const MOBILE_PRIMARY = ['', 'daily', 'finance', 'productivity'] as const;

@@ -60,7 +60,7 @@ export const transactionForm = z.object({
 export type TransactionForm = z.infer<typeof transactionForm>;
 
 export const budgetInput = z.object({ category_id: z.uuid('Choisis une catégorie'), month: z.string().regex(/^\d{4}-\d{2}$/), amount: money });
-export const goalInput = z.object({
+export const savingsGoalInput = z.object({
   name: name(80, 'Donne un nom à l’objectif'), target_amount: money, account_id: optUuid, target_date: optDate,
 });
 export const debtInput = z.object({

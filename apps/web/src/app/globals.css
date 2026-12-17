@@ -149,3 +149,23 @@ button.link { background: none; border: 0; padding: 0; color: var(--text-2); tex
 .hbar { display: inline-block; height: 8px; margin-right: 8px; border-radius: var(--radius-pill); background: var(--text-3); vertical-align: middle; max-width: 60%; }
 .hbar.in { background: var(--positive); }
 details summary { cursor: pointer; font-size: var(--font-sm); margin-top: var(--space-2); }
+
+/* Santé, tâches, calendrier */
+.set-row { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: center; }
+.task-row { display: flex; align-items: flex-start; gap: var(--space-3); }
+.task-row .grow { flex: 1; min-width: 0; }
+.task-check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border); background: transparent; cursor: pointer; padding: 0; display: inline-grid; place-items: center; font-size: 11px; color: var(--on-accent); }
+.task-check.done { background: var(--accent); border-color: var(--accent); }
+.task-check:hover { border-color: var(--accent); }
+.prio-1 { color: var(--negative); }
+.cal-cell { min-height: 92px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px; display: flex; flex-direction: column; gap: 3px; text-decoration: none; background: var(--surface); font-size: var(--font-xs); overflow: hidden; }
+.cal-cell.out { background: transparent; color: var(--text-3); }
+.cal-cell.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cal-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+.cal-item::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; background: var(--text-3); vertical-align: middle; }
+.cal-item.k-task::before, .cal-item.k-task_done::before { background: var(--accent); }
+.cal-item.k-workout::before { background: var(--positive); }
+.cal-item.k-recurring::before, .cal-item.k-transaction::before { background: var(--warning); }
+.cal-item.k-goal::before, .cal-item.k-project::before, .cal-item.k-savings_goal::before { background: var(--negative); }
+@media (max-width: 720px) { .set-row { grid-template-columns: 1fr 1fr 1fr 1fr auto; } .set-row input:first-child { grid-column: 1 / -1; } .cal-cell { min-height: 56px; } .cal-item { display: none; } .cal-cell .cal-count { display: block; } }
+.cal-count { display: none; color: var(--text-2); }
