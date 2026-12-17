@@ -29,5 +29,5 @@ jobs:
       - name: Migrations et tests de sécurité (RLS) sur Postgres
         run: |
           ls /usr/lib/postgresql/*/bin/initdb >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql; }
-          sudo chmod -R a+rX "$GITHUB_WORKSPACE"
-          sudo -u postgres bash supabase/tests/run-local.sh
+          mkdir -p /tmp/lifeos && cp -r supabase /tmp/lifeos/ && chmod -R a+rX /tmp/lifeos
+          cd /tmp && sudo -u postgres bash /tmp/lifeos/supabase/tests/run-local.sh
