@@ -15,8 +15,8 @@
     "@supabase/supabase-js": "^2.120.1",
     "zod": "^4.0.0",
     "next": "^16.5.3",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "@lifeos/ui": "workspace:*"
   },
   "devDependencies": {
