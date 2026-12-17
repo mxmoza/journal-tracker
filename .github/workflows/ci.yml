@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @lifeos/core test
+      - run: pnpm --filter @lifeos/core typecheck
+      - run: pnpm --filter @lifeos/mobile typecheck
+      - run: pnpm --filter @lifeos/web build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrations et tests de sécurité (RLS) sur Postgres 16
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-16
+          sudo chmod -R a+rX "$GITHUB_WORKSPACE"
+          sudo -u postgres env PGBIN=/usr/lib/postgresql/16/bin bash supabase/tests/run-local.sh
