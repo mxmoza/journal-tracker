@@ -3,13 +3,15 @@ import { Duplicates, FinanceNav, Notices, TxList, type DupGroup, type TxRow } fr
 import { TxForm, type Cat } from '@/components/TxForm';
 import { financeContext, monthLabel, monthParam, shiftMonth } from '@/lib/finance';
 import { addTransaction, deleteTransaction, markNotDuplicate, updateTransaction } from '../actions';
+import { readFlash } from '@/lib/flash';
 
 export const dynamic = 'force-dynamic';
 
 export default async function TransactionsPage({ searchParams }: {
-  searchParams: Promise<{ month?: string; account?: string; edit?: string; dup?: string; saved?: string; error?: string }>;
+  searchParams: Promise<{ month?: string; account?: string; edit?: string; dup?: string; n?: string }>;
 }) {
   const sp = await searchParams;
+  const flash = await readFlash(sp.n);
   if (sp.account && !/^[0-9a-f-]{36}$/i.test(sp.account)) sp.account = undefined;
   const { supabase, today } = await financeContext();
   const month = monthParam(sp.month, today);
@@ -37,7 +39,7 @@ export default async function TransactionsPage({ searchParams }: {
   return (
     <>
       <div className="page-head"><h1>Transactions</h1><FinanceNav current="tx" /></div>
-      <Notices saved={sp.saved} error={sp.error} />
+      <Notices {...flash} />
       <div className="grid">
         {(groups.length > 0 || sp.dup) && (
           <section className="card span-12" aria-labelledby="t-dup">

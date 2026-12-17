@@ -15,7 +15,7 @@ export async function addGoal(f: FormData) {
   const { supabase, uid } = await ctx();
   const { error } = await supabase.from('goals').insert({ ...p.data, user_id: uid });
   if (error) return fail(f, 'Enregistrement impossible : ' + error.message);
-  ok(f, 'Objectif ajouté.');
+  await ok(f, 'Objectif ajouté.');
 }
 export async function addUpdate(f: FormData) {
   const raw = str(f, 'value').trim();
@@ -25,7 +25,7 @@ export async function addUpdate(f: FormData) {
   const { supabase } = await ctx();
   const { data, error } = await supabase.rpc('add_goal_update', { p_goal: str(f, 'id'), p_value: value, p_note: note });
   if (error) return fail(f, error.message);
-  ok(f, (data as { reached?: boolean } | null)?.reached ? 'Bravo, objectif atteint !' : 'Avancement noté.');
+  await ok(f, (data as { reached?: boolean } | null)?.reached ? 'Bravo, objectif atteint !' : 'Avancement noté.');
 }
 export async function setGoalStatus(f: FormData) {
   const status = str(f, 'status');
@@ -34,11 +34,11 @@ export async function setGoalStatus(f: FormData) {
   const { error } = await supabase.from('goals')
     .update({ status, achieved_at: status === 'achieved' ? new Date().toISOString() : null }).eq('id', str(f, 'id'));
   if (error) return fail(f, error.message);
-  ok(f, status === 'active' ? 'Objectif réactivé.' : status === 'achieved' ? 'Objectif marqué atteint.' : 'Objectif abandonné.');
+  await ok(f, status === 'active' ? 'Objectif réactivé.' : status === 'achieved' ? 'Objectif marqué atteint.' : 'Objectif abandonné.');
 }
 export async function deleteGoal(f: FormData) {
   const { supabase } = await ctx();
   const { error } = await supabase.from('goals').delete().eq('id', str(f, 'id'));
   if (error) return fail(f, error.message);
-  ok(f, 'Objectif supprimé.');
+  await ok(f, 'Objectif supprimé.');
 }

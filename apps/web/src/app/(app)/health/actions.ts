@@ -13,13 +13,13 @@ export async function saveWeighIn(f: FormData) {
   if (p.data.date > today) return fail(f, 'La date ne peut pas être dans le futur.');
   const { error } = await supabase.from('weigh_ins').upsert({ ...p.data, user_id: uid }, { onConflict: 'user_id,date' });
   if (error) return fail(f, 'Enregistrement impossible : ' + error.message);
-  ok(f, 'Pesée enregistrée.');
+  await ok(f, 'Pesée enregistrée.');
 }
 export async function deleteWeighIn(f: FormData) {
   const { supabase } = await ctx();
   const { error } = await supabase.from('weigh_ins').delete().eq('id', str(f, 'id'));
   if (error) return fail(f, error.message);
-  ok(f, 'Pesée supprimée.');
+  await ok(f, 'Pesée supprimée.');
 }
 
 export async function saveWorkout(f: FormData) {
@@ -42,13 +42,13 @@ export async function saveWorkout(f: FormData) {
   });
   if (error) return fail(f, 'Enregistrement impossible : ' + error.message);
   f.set('back', '/health');
-  ok(f, id ? 'Séance modifiée.' : 'Séance enregistrée.');
+  await ok(f, id ? 'Séance modifiée.' : 'Séance enregistrée.');
 }
 export async function deleteWorkout(f: FormData) {
   const { supabase } = await ctx();
   const { error } = await supabase.rpc('delete_workout', { p_id: str(f, 'id') });
   if (error) return fail(f, error.message);
-  ok(f, 'Séance supprimée.');
+  await ok(f, 'Séance supprimée.');
 }
 
 export async function saveNutrition(f: FormData) {
@@ -58,7 +58,7 @@ export async function saveNutrition(f: FormData) {
   if (p.data.date > today) return fail(f, 'La date ne peut pas être dans le futur.');
   const { error } = await supabase.from('nutrition_days').upsert({ ...p.data, user_id: uid }, { onConflict: 'user_id,date' });
   if (error) return fail(f, 'Enregistrement impossible : ' + error.message);
-  ok(f, 'Nutrition enregistrée.');
+  await ok(f, 'Nutrition enregistrée.');
 }
 
 export async function saveTargets(f: FormData) {
@@ -70,5 +70,5 @@ export async function saveTargets(f: FormData) {
   const { supabase, uid } = await ctx();
   const { error } = await supabase.from('profiles').update(p.data).eq('id', uid);
   if (error) return fail(f, 'Enregistrement impossible : ' + error.message);
-  ok(f, 'Cibles enregistrées.');
+  await ok(f, 'Cibles enregistrées.');
 }

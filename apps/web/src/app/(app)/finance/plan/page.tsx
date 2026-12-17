@@ -2,6 +2,7 @@ import { FREQUENCY_LABEL, financeModel, type FinanceSummaryRaw } from '@lifeos/c
 import { BudgetBars, FinanceNav, Notices } from '@/components/Finance';
 import { money, shortDate } from '@/lib/format';
 import { financeContext, monthLabel, shiftMonth } from '@/lib/finance';
+import { readFlash } from '@/lib/flash';
 import {
   addCategory, addDebt, addGoal, addRecurring, copyBudgets, deleteRow, restoreCategories, saveBudget, setRecurringActive,
 } from '../actions';
@@ -17,8 +18,8 @@ function Del({ kind, id, label, action }: { kind: string; id: string; label: str
   );
 }
 
-export default async function PlanPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { saved, error } = await searchParams;
+export default async function PlanPage({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
+  const { saved, error } = await readFlash((await searchParams).n);
   const { supabase, today } = await financeContext();
   const month = today.slice(0, 7);
   const [s, acc, cat, rr] = await Promise.all([

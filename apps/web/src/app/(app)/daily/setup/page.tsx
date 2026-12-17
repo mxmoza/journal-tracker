@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { DailySetup, type SetupHabit, type SetupQuestion } from '@/components/DailySetup';
 import { createClient } from '@/lib/supabase/server';
 import { addHabit, addQuestion, restoreDefaults, setHabitActive, setQuestionActive } from './actions';
+import { readFlash } from '@/lib/flash';
 
 export const dynamic = 'force-dynamic';
 
-export default async function SetupPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { saved, error } = await searchParams;
+export default async function SetupPage({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
+  const { saved, error } = await readFlash((await searchParams).n);
   const supabase = await createClient();
   const [h, q] = await Promise.all([
     supabase.from('habits').select('id, name, kind, target, slot, active').order('sort_order').order('created_at'),

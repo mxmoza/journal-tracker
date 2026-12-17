@@ -19,7 +19,7 @@ export async function saveTask(f: FormData) {
     : await supabase.from('tasks').insert({ ...p.data, user_id: uid });
   if (error) return fail(f, 'Enregistrement impossible : ' + error.message);
   if (id) f.set('back', str(f, 'back').replace(/([?&])edit=[^&]*/, '$1'));
-  ok(f, id ? 'Tâche modifiée.' : 'Tâche ajoutée.');
+  await ok(f, id ? 'Tâche modifiée.' : 'Tâche ajoutée.');
 }
 export async function toggleTask(f: FormData) {
   const { supabase, today } = await ctx();
@@ -28,13 +28,13 @@ export async function toggleTask(f: FormData) {
     ? await supabase.rpc('reopen_task', { p_id: str(f, 'id') })
     : await supabase.rpc('complete_task', { p_id: str(f, 'id'), p_today: today });
   if (error) return fail(f, error.message);
-  ok(f, done ? 'Tâche rouverte.' : data ? 'Tâche faite. La prochaine est prévue.' : 'Tâche faite.');
+  await ok(f, done ? 'Tâche rouverte.' : data ? 'Tâche faite. La prochaine est prévue.' : 'Tâche faite.');
 }
 export async function deleteTask(f: FormData) {
   const { supabase } = await ctx();
   const { error } = await supabase.from('tasks').delete().eq('id', str(f, 'id'));
   if (error) return fail(f, error.message);
-  ok(f, 'Tâche supprimée.');
+  await ok(f, 'Tâche supprimée.');
 }
 export async function saveProject(f: FormData) {
   const p = projectInput.safeParse({ name: str(f, 'name'), deadline: str(f, 'deadline') });
@@ -42,7 +42,7 @@ export async function saveProject(f: FormData) {
   const { supabase, uid } = await ctx();
   const { error } = await supabase.from('projects').insert({ ...p.data, user_id: uid });
   if (error) return fail(f, 'Enregistrement impossible : ' + error.message);
-  ok(f, 'Projet créé.');
+  await ok(f, 'Projet créé.');
 }
 export async function setProjectStatus(f: FormData) {
   const status = str(f, 'status');
@@ -50,12 +50,12 @@ export async function setProjectStatus(f: FormData) {
   const { supabase } = await ctx();
   const { error } = await supabase.from('projects').update({ status }).eq('id', str(f, 'id'));
   if (error) return fail(f, error.message);
-  ok(f, 'Projet mis à jour.');
+  await ok(f, 'Projet mis à jour.');
 }
 export async function deleteProject(f: FormData) {
   const { supabase } = await ctx();
   const { error } = await supabase.from('projects').delete().eq('id', str(f, 'id'));
   if (error) return fail(f, error.message);
   f.set('back', '/productivity');
-  ok(f, 'Projet supprimé. Ses tâches sont gardées sans projet.');
+  await ok(f, 'Projet supprimé. Ses tâches sont gardées sans projet.');
 }

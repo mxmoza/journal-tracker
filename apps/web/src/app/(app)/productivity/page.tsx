@@ -5,12 +5,14 @@ import { TaskForm, TaskList } from '@/components/Tasks';
 import { shortDate } from '@/lib/format';
 import { financeContext } from '@/lib/finance';
 import { deleteProject, deleteTask, saveProject, saveTask, setProjectStatus, toggleTask } from './actions';
+import { readFlash } from '@/lib/flash';
 
 export const dynamic = 'force-dynamic';
 const STATUS = { active: 'En cours', paused: 'En pause', done: 'Terminé', archived: 'Archivé' } as const;
 
-export default async function ProductivityPage({ searchParams }: { searchParams: Promise<{ project?: string; edit?: string; saved?: string; error?: string }> }) {
+export default async function ProductivityPage({ searchParams }: { searchParams: Promise<{ project?: string; edit?: string; n?: string }> }) {
   const sp = await searchParams;
+  const flash = await readFlash(sp.n);
   const { supabase, today } = await financeContext();
   const [tq, pq, gq] = await Promise.all([
     supabase.from('tasks').select('id, title, priority, due_date, recurrence, project_id, goal_id, notes, done_at, done_on')
@@ -42,7 +44,7 @@ export default async function ProductivityPage({ searchParams }: { searchParams:
           {active.map((p) => <Link key={p.id} href={`/productivity?project=${p.id}`} aria-current={project?.id === p.id ? 'page' : undefined}>{p.name}</Link>)}
         </nav>
       </div>
-      <Notices saved={sp.saved} error={sp.error} />
+      <Notices {...flash} />
       <div className="grid">
         <section className="card span-8" aria-labelledby="t-list">
           <h2 id="t-list">{g.openCount} tâche{g.openCount > 1 ? 's' : ''} ouverte{g.openCount > 1 ? 's' : ''}</h2>

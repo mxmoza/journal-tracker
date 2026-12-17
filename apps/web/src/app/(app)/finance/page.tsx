@@ -3,11 +3,12 @@ import { FinanceNav, FinanceOverview, Notices } from '@/components/Finance';
 import { TxForm, type Cat } from '@/components/TxForm';
 import { financeContext, monthLabel } from '@/lib/finance';
 import { addAccount, addTransaction, setAccountArchived } from './actions';
+import { readFlash } from '@/lib/flash';
 
 export const dynamic = 'force-dynamic';
 
-export default async function FinancePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { saved, error } = await searchParams;
+export default async function FinancePage({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
+  const { saved, error } = await readFlash((await searchParams).n);
   const { supabase, today } = await financeContext();
   // Les récurrences échues s'inscrivent avant la lecture (idempotent).
   const rec = await supabase.rpc('apply_recurring', { p_today: today });

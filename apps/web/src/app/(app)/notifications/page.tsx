@@ -3,11 +3,12 @@ import type { NotificationRow } from '@lifeos/core';
 import { NotificationList } from '@/components/Notifications';
 import { financeContext } from '@/lib/finance';
 import { deleteRead, markAllRead, markRead } from './actions';
+import { readFlash } from '@/lib/flash';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { saved, error } = await searchParams;
+export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
+  const { saved, error } = await readFlash((await searchParams).n);
   const { supabase } = await financeContext();
   const [{ data: rows, error: loadError }, { data: profile }, { data: prefs }, { count: devices }] = await Promise.all([
     supabase.from('notifications').select('id, kind, title, body, link, created_at, read_at').order('created_at', { ascending: false }).limit(60),
