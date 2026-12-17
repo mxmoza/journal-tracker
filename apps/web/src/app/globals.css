@@ -169,3 +169,16 @@ details summary { cursor: pointer; font-size: var(--font-sm); margin-top: var(--
 .cal-item.k-goal::before, .cal-item.k-project::before, .cal-item.k-savings_goal::before { background: var(--negative); }
 @media (max-width: 720px) { .set-row { grid-template-columns: 1fr 1fr 1fr 1fr auto; } .set-row input:first-child { grid-column: 1 / -1; } .cal-cell { min-height: 56px; } .cal-item { display: none; } .cal-cell .cal-count { display: block; } }
 .cal-count { display: none; color: var(--text-2); }
+
+/* Analytique */
+.colchart .cols { display: flex; align-items: flex-end; gap: 2px; height: 140px; border-bottom: 1px solid var(--border); }
+.colchart .col { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; min-width: 0; outline: none; }
+.colchart .col-bar { display: block; width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; }
+.colchart .col-none { display: block; width: 100%; height: 2px; background: repeating-linear-gradient(90deg, var(--border) 0 3px, transparent 3px 6px); }
+.colchart .col-tip { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 4px 8px; border-radius: 6px; font-size: var(--font-xs); white-space: nowrap; z-index: 2; pointer-events: none; }
+.colchart .col:hover .col-tip, .colchart .col:focus-visible .col-tip { display: block; }
+.colchart .col:hover .col-bar, .colchart .col:focus-visible .col-bar { opacity: 0.8; }
+.colchart .col:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 4px; }
+.col-axis { display: flex; gap: 2px; font-size: var(--font-xs); color: var(--text-3); margin-top: 4px; }
+.col-axis span { flex: 1; min-width: 0; white-space: nowrap; overflow: visible; }
+.col-table summary { cursor: pointer; font-size: var(--font-xs); color: var(--text-2); margin-top: var(--space-2); }
