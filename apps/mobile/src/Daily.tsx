@@ -154,7 +154,7 @@ function NumInput({ style, value, onChange }: { style: object[]; value: number |
   );
 }
 
-function Chip({ c, on, label, onPress }: { c: Colors; on: boolean; label: string; onPress: () => void }) {
+export function Chip({ c, on, label, onPress }: { c: Colors; on: boolean; label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress}
       style={[s.chip, { borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accent : 'transparent' }]}>

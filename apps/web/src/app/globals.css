@@ -134,3 +134,18 @@ button.link { background: none; border: 0; padding: 0; color: var(--text-2); tex
   .month-cell { min-height: 48px; padding: 4px; }
   .month-marks .num { display: none; }
 }
+
+/* Finances */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.head-links a[aria-current="page"] { color: var(--text); font-weight: 500; text-decoration: none; }
+.notice.warn { color: var(--warning); }
+.bar { display: block; height: 6px; border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.bar > span.over { background: var(--negative); }
+.months-table { width: 100%; border-collapse: collapse; font-size: var(--font-sm); }
+.months-table th, .months-table td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--border); vertical-align: middle; font-weight: 400; }
+.months-table thead th { color: var(--text-3); font-size: var(--font-xs); border-top: 0; }
+.months-table td { min-width: 120px; }
+.hbar { display: inline-block; height: 8px; margin-right: 8px; border-radius: var(--radius-pill); background: var(--text-3); vertical-align: middle; max-width: 60%; }
+.hbar.in { background: var(--positive); }
+details summary { cursor: pointer; font-size: var(--font-sm); margin-top: var(--space-2); }
