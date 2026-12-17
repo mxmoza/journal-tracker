@@ -178,6 +178,33 @@ export function Settings({ c }: { c: Colors }) {
       <Pressable style={[s.button, { backgroundColor: c.accent }]} onPress={save}><Text style={{ color: c.onAccent, fontWeight: '600' }}>Enregistrer</Text></Pressable>
       {msg && <Text style={{ color: c.text2 }}>{msg}</Text>}
       <Pressable onPress={() => supabase!.auth.signOut()}><Text style={{ color: c.muted }}>Se déconnecter</Text></Pressable>
+      <DeleteAccount c={c} />
+    </View>
+  );
+}
+
+/** Suppression du compte depuis l'app (exigée par l'App Store). La base exige le mot SUPPRIMER. */
+function DeleteAccount({ c }: { c: Colors }) {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  async function remove() {
+    if (confirm.trim() !== 'SUPPRIMER') return setErr('Tape SUPPRIMER pour confirmer.');
+    const { error } = await supabase!.rpc('delete_my_account', { p_confirm: 'SUPPRIMER' });
+    if (error) return setErr('Suppression impossible pour le moment.');
+    await supabase!.auth.signOut();
+  }
+  if (!open) return <Pressable onPress={() => setOpen(true)} accessibilityRole="button"><Text style={{ color: c.negative }}>Supprimer mon compte</Text></Pressable>;
+  return (
+    <View style={[s.card, { backgroundColor: c.surface, borderColor: c.negative, gap: 8 }]}>
+      <Text style={{ color: c.text }}>Tout est effacé pour de bon : compte, historique et réglages. L’export complet de tes données est dans les paramètres du site web.</Text>
+      <TextInput style={[s.input, { borderColor: c.border, color: c.text, backgroundColor: c.bg }]} value={confirm} onChangeText={setConfirm}
+        autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Tape SUPPRIMER pour confirmer" placeholder="SUPPRIMER" placeholderTextColor={c.muted} />
+      <View style={s.row}>
+        <Pressable style={[s.button, { backgroundColor: c.negative, flex: 1 }]} onPress={remove} accessibilityRole="button"><Text style={{ color: c.onAccent, fontWeight: '600' }}>Supprimer définitivement</Text></Pressable>
+        <Pressable style={[s.button, { borderColor: c.border, borderWidth: 1, flex: 1 }]} onPress={() => { setOpen(false); setConfirm(''); setErr(null); }}><Text style={{ color: c.text }}>Annuler</Text></Pressable>
+      </View>
+      {err && <Text style={{ color: c.negative }}>{err}</Text>}
     </View>
   );
 }

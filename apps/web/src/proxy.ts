@@ -1,16 +1,24 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
+import { buildCsp, newNonce } from '@/lib/security';
 
 const PUBLIC = ['/login', '/auth'];
 
 /** Rafraîchit la session à chaque requête et renvoie vers /login si personne n'est connecté. */
 export async function proxy(request: NextRequest) {
   const isPublic = PUBLIC.some((p) => request.nextUrl.pathname.startsWith(p));
+  // Nonce neuf à chaque page : Next.js le lit dans l'en-tête de la requête et l'ajoute à ses scripts.
+  const csp = buildCsp(newNonce(), process.env.NODE_ENV === 'development');
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('Content-Security-Policy', csp);
+  const next = () => NextResponse.next({ request: { headers: requestHeaders } });
+  const withCsp = (res: NextResponse) => { res.headers.set('Content-Security-Policy', csp); return res; };
+
   if (!isSupabaseConfigured()) {
-    return isPublic ? NextResponse.next() : NextResponse.redirect(new URL('/login', request.url));
+    return isPublic ? withCsp(next()) : NextResponse.redirect(new URL('/login', request.url));
   }
-  let response = NextResponse.next({ request });
+  let response = next();
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
@@ -19,7 +27,8 @@ export async function proxy(request: NextRequest) {
         getAll: () => request.cookies.getAll(),
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          requestHeaders.set('cookie', request.cookies.toString());
+          response = next();
           cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         },
       },
@@ -31,7 +40,7 @@ export async function proxy(request: NextRequest) {
     url.pathname = '/login';
     return NextResponse.redirect(url);
   }
-  return response;
+  return withCsp(response);
 }
 
 export const config = {

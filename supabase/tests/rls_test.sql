@@ -83,7 +83,11 @@ end $$;
 reset role;
 select set_config('request.jwt.claims', '', false);
 set role anon;
-select pg_temp.check((select count(*) from public.accounts) = 0, 'visiteur anonyme : aucun compte visible');
+do $$ begin
+  perform count(*) from public.accounts;
+  raise exception 'ÉCHEC: anonyme a lu les comptes';
+exception when insufficient_privilege then raise notice 'ok  visiteur anonyme : lecture des comptes refusée';
+end $$;
 do $$ begin
   perform public.refresh_daily_stats('2026-12-17');
   raise exception 'ÉCHEC: anonyme a calculé des stats';

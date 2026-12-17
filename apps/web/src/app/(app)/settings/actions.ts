@@ -48,3 +48,14 @@ export async function saveSettings(form: FormData) {
   (await cookies()).set(THEME_COOKIE, s.theme, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', httpOnly: true, secure: process.env.NODE_ENV === 'production' });
   redirect('/settings?saved=1');
 }
+
+/** Suppression définitive : la base exige le mot SUPPRIMER, puis efface le compte et tout ce qui lui appartient. */
+export async function deleteAccount(form: FormData) {
+  const confirm = String(form.get('confirm') ?? '').trim();
+  if (confirm !== 'SUPPRIMER') redirect('/settings?error=' + encodeURIComponent('Tape SUPPRIMER pour confirmer la suppression.'));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('delete_my_account', { p_confirm: confirm });
+  if (error) redirect('/settings?error=' + encodeURIComponent('Suppression impossible pour le moment.'));
+  await supabase.auth.signOut();
+  redirect('/login?deleted=1');
+}

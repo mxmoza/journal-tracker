@@ -1,6 +1,7 @@
 import { SettingsForm } from '@/components/SettingsForm';
 import { createClient } from '@/lib/supabase/server';
-import { saveSettings } from './actions';
+import { DataControls } from '@/components/DataControls';
+import { deleteAccount, saveSettings } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         timezones={Intl.supportedValuesOf('timeZone')}
         v={{ email: String(claims?.claims?.email ?? ''), ...profile, height_cm: profile.height_cm === null ? null : Number(profile.height_cm), ...prefs }}
       />
+      <DataControls deleteAccount={deleteAccount} />
       <form action="/auth/signout" method="post" style={{ marginTop: 'var(--space-6)' }}>
         <button className="ghost" type="submit">Se déconnecter</button>
       </form>

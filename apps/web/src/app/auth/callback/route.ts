@@ -17,5 +17,5 @@ export async function GET(request: NextRequest) {
       return res;
     }
   }
-  return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent('Lien expiré ou invalide')}`);
+  return NextResponse.redirect(`${origin}/login?error=link`);
 }
