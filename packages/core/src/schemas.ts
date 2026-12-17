@@ -62,5 +62,10 @@ export const settingsInput = z.object({
   task_reminders: z.boolean(),
   weekly_report: z.boolean(),
   monthly_report: z.boolean(),
+  bill_reminders: z.boolean(),
+  budget_alerts: z.boolean(),
+  goal_reminders: z.boolean(),
+  email_enabled: z.boolean(),
+  push_enabled: z.boolean(),
 });
 export type SettingsInput = z.infer<typeof settingsInput>;

@@ -56,13 +56,16 @@ describe('paramètres', () => {
       <SettingsForm action={async () => {}} timezones={['America/Toronto', 'Europe/Paris']}
         v={{ email: 'moi@exemple.ca', display_name: 'Moza', timezone: 'America/Toronto', theme: 'dark', height_cm: 178,
           morning_time: '06:45:00', evening_time: '21:30:00', morning_enabled: true, evening_enabled: false,
-          task_reminders: true, weekly_report: true, monthly_report: false }} />,
+          task_reminders: true, weekly_report: true, monthly_report: false,
+          bill_reminders: true, budget_alerts: false, goal_reminders: true, email_enabled: false, push_enabled: true }} />,
     );
     expect(html).toContain('value="Moza"');
     expect(html).toContain(`checked="" value="dark"`);
     expect(html).toContain('value="06:45"');
     expect(html).toMatch(/name="evening_enabled"\/>/);
     expect(html).toContain('Dollar canadien (CAD)');
+    expect(html).toMatch(/name="budget_alerts"\/>/);
+    expect(html).toContain('Courriel à moi@exemple.ca');
   });
 });
 

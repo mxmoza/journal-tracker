@@ -126,7 +126,8 @@ describe('questions dynamiques', () => {
 import { settingsInput } from '../src';
 describe('paramètres', () => {
   const base = { display_name: ' Moza ', timezone: 'America/Toronto', theme: 'dark', height_cm: '178', morning_time: '06:45', evening_time: '21:30',
-    morning_enabled: true, evening_enabled: false, task_reminders: true, weekly_report: true, monthly_report: false };
+    morning_enabled: true, evening_enabled: false, task_reminders: true, weekly_report: true, monthly_report: false,
+    bill_reminders: true, budget_alerts: true, goal_reminders: false, email_enabled: false, push_enabled: true };
   it('nettoie et valide', () => {
     const r = settingsInput.parse(base);
     expect(r.display_name).toBe('Moza');

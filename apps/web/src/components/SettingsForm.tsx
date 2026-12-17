@@ -11,6 +11,11 @@ export interface SettingsValues {
   task_reminders: boolean;
   weekly_report: boolean;
   monthly_report: boolean;
+  bill_reminders: boolean;
+  budget_alerts: boolean;
+  goal_reminders: boolean;
+  email_enabled: boolean;
+  push_enabled: boolean;
 }
 
 const THEMES = [['system', 'Appareil'], ['light', 'Clair'], ['dark', 'Sombre']] as const;
@@ -65,7 +70,7 @@ export function SettingsForm({ v, action, timezones }: { v: SettingsValues; acti
 
       <div className="card">
         <h2>Rappels</h2>
-        <p className="faint" style={{ margin: 0, fontSize: 'var(--font-xs)' }}>Tes choix sont enregistrés dès maintenant. L’envoi des rappels arrive à la phase 6.</p>
+        <p className="faint" style={{ margin: 0, fontSize: 'var(--font-xs)' }}>Un rappel de bilan n’est envoyé que si le bilan n’est pas encore fait. Tous les rappels arrivent aussi dans <a href="/notifications">Rappels</a>.</p>
         <div className="row2">
           <div className="field">
             <label htmlFor="morning_time">Bilan du matin</label>
@@ -81,6 +86,14 @@ export function SettingsForm({ v, action, timezones }: { v: SettingsValues; acti
         <label className="check"><input type="checkbox" name="task_reminders" defaultChecked={v.task_reminders} />Rappels de tâches</label>
         <label className="check"><input type="checkbox" name="weekly_report" defaultChecked={v.weekly_report} />Rapport de la semaine</label>
         <label className="check"><input type="checkbox" name="monthly_report" defaultChecked={v.monthly_report} />Rapport du mois</label>
+        <label className="check"><input type="checkbox" name="bill_reminders" defaultChecked={v.bill_reminders} />Paiements récurrents prévus demain</label>
+        <label className="check"><input type="checkbox" name="budget_alerts" defaultChecked={v.budget_alerts} />Budget du mois dépassé</label>
+        <label className="check"><input type="checkbox" name="goal_reminders" defaultChecked={v.goal_reminders} />Échéance d’objectif dans 7 jours</label>
+        <fieldset className="field" style={{ marginTop: 'var(--space-2)' }}>
+          <legend>Par où</legend>
+          <label className="check"><input type="checkbox" name="push_enabled" defaultChecked={v.push_enabled} />Notifications sur le téléphone (app mobile)</label>
+          <label className="check"><input type="checkbox" name="email_enabled" defaultChecked={v.email_enabled} />Courriel à {v.email || 'mon adresse'}</label>
+        </fieldset>
       </div>
 
       <div><button className="primary" type="submit">Enregistrer</button></div>

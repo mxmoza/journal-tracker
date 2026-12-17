@@ -6,7 +6,15 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "ios": { "bundleIdentifier": "app.lifeos.mobile", "supportsTablet": true },
-    "android": { "package": "app.lifeos.mobile" }
+    "ios": {
+      "bundleIdentifier": "app.lifeos.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.lifeos.mobile"
+    },
+    "plugins": [
+      "expo-notifications"
+    ]
   }
 }

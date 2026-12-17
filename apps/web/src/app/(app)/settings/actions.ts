@@ -18,6 +18,11 @@ export async function saveSettings(form: FormData) {
     task_reminders: form.get('task_reminders') === 'on',
     weekly_report: form.get('weekly_report') === 'on',
     monthly_report: form.get('monthly_report') === 'on',
+    bill_reminders: form.get('bill_reminders') === 'on',
+    budget_alerts: form.get('budget_alerts') === 'on',
+    goal_reminders: form.get('goal_reminders') === 'on',
+    email_enabled: form.get('email_enabled') === 'on',
+    push_enabled: form.get('push_enabled') === 'on',
   });
   if (!parsed.success) redirect('/settings?error=' + encodeURIComponent(parsed.error.issues[0]?.message ?? 'Valeur invalide'));
   const s = parsed.data;
@@ -33,6 +38,8 @@ export async function saveSettings(form: FormData) {
     supabase.from('notification_prefs').update({
       morning_time: s.morning_time, evening_time: s.evening_time, morning_enabled: s.morning_enabled,
       evening_enabled: s.evening_enabled, task_reminders: s.task_reminders, weekly_report: s.weekly_report, monthly_report: s.monthly_report,
+      bill_reminders: s.bill_reminders, budget_alerts: s.budget_alerts, goal_reminders: s.goal_reminders,
+      email_enabled: s.email_enabled, push_enabled: s.push_enabled,
     }).eq('user_id', uid),
   ]);
   const err = p.error ?? n.error;

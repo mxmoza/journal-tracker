@@ -182,3 +182,14 @@ details summary { cursor: pointer; font-size: var(--font-sm); margin-top: var(--
 .col-axis { display: flex; gap: 2px; font-size: var(--font-xs); color: var(--text-3); margin-top: 4px; }
 .col-axis span { flex: 1; min-width: 0; white-space: nowrap; overflow: visible; }
 .col-table summary { cursor: pointer; font-size: var(--font-xs); color: var(--text-2); margin-top: var(--space-2); }
+
+/* Rappels (phase 6) */
+button.ghost.small { padding: 4px 10px; font-size: var(--font-sm); }
+.notif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.notif { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+.notif:first-child { border-top: 0; }
+.notif-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.notif.read .notif-main { color: var(--text-2); }
+.notif-kind { font-size: var(--font-xs); color: var(--text-3); display: inline-flex; align-items: center; gap: 6px; }
+.notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.notif-actions { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); flex-shrink: 0; }
