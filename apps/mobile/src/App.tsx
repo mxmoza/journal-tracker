@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import type { Session } from '@supabase/supabase-js';
-import { prayerRate, todayIn, addDays, type EveningCheckin } from '@lifeos/core';
+import { overviewModel, todayIn, type OverviewModel, type OverviewRaw } from '@lifeos/core';
+import { font, palette, radius, type ColorName } from '@lifeos/ui';
 import { isConfigured, supabase } from './supabase';
 
-const light = { bg: '#f7f7f5', surface: '#ffffff', border: '#e3e3df', text: '#1c1c1a', muted: '#5f5f5a', accent: '#2f4a3f' };
-const dark = { bg: '#121211', surface: '#1a1a19', border: '#2e2e2b', text: '#ececea', muted: '#a5a5a0', accent: '#8fb5a2' };
+type Colors = Record<ColorName | 'muted', string>;
+
+// Mêmes couleurs que le web : une seule source dans @lifeos/ui
+const light: Colors = { ...palette.light, muted: palette.light.text2 };
+const dark: Colors = { ...palette.dark, muted: palette.dark.text2 };
 
 export default function App() {
   const c = useColorScheme() === 'dark' ? dark : light;
@@ -40,7 +44,7 @@ export default function App() {
   );
 }
 
-type Colors = typeof light;
+
 
 /** Connexion par code à 6 chiffres reçu par courriel (pas de mot de passe). */
 function Login({ c }: { c: Colors }) {
@@ -67,7 +71,7 @@ function Login({ c }: { c: Colors }) {
           keyboardType="number-pad" value={code} onChangeText={setCode} />
       )}
       <Pressable style={[s.button, { backgroundColor: c.accent }]} onPress={sent ? verify : send}>
-        <Text style={{ color: c.bg, fontWeight: '600' }}>{sent ? 'Valider le code' : 'Recevoir un code'}</Text>
+        <Text style={{ color: c.onAccent, fontWeight: '600' }}>{sent ? 'Valider le code' : 'Recevoir un code'}</Text>
       </Pressable>
       {msg && <Text style={{ color: c.muted }}>{msg}</Text>}
     </View>
@@ -75,20 +79,37 @@ function Login({ c }: { c: Colors }) {
 }
 
 function Overview({ c }: { c: Colors }) {
-  const [rate, setRate] = useState<ReturnType<typeof prayerRate> | null>(null);
+  const [m, setM] = useState<OverviewModel | null>(null);
+  const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    const today = todayIn('America/Toronto');
-    supabase!.from('checkins').select('date, fajr, dhuhr, asr, maghrib, isha, workout_done')
-      .eq('kind', 'evening').gte('date', addDays(today, -29))
-      .then(({ data }) => setRate(prayerRate((data ?? []) as EveningCheckin[], today, 30)));
+    (async () => {
+      const { data: profile } = await supabase!.from('profiles').select('timezone').single();
+      const { data, error } = await supabase!.rpc('overview', { p_today: todayIn(profile?.timezone ?? 'America/Toronto') });
+      if (error) setErr(error.message); else setM(overviewModel(data as OverviewRaw));
+    })();
   }, []);
+  if (err) return <Text style={{ color: c.negative }}>Impossible de charger l’aperçu : {err}</Text>;
+  if (!m) return <ActivityIndicator />;
+  const card = [s.card, { backgroundColor: c.surface, borderColor: c.border }];
   return (
     <View style={{ gap: 12 }}>
-      <View style={[s.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={{ color: c.muted, fontSize: 12 }}>PRIÈRES, 30 JOURS</Text>
-        {rate?.rate == null
-          ? <Text style={{ color: c.muted, marginTop: 6 }}>Aucun bilan du soir enregistré.</Text>
-          : <Text style={{ color: c.text, fontSize: 26, fontWeight: '600' }}>{Math.round(rate.rate * 100)} %</Text>}
+      <View style={card}>
+        <Text style={[s.label, { color: c.muted }]}>PRIÈRES, 7 JOURS</Text>
+        {m.prayers.rate7 === null
+          ? <Text style={{ color: c.muted, marginTop: 6 }}>Aucun bilan du soir cette semaine.</Text>
+          : <Text style={[s.value, { color: c.text }]}>{Math.round(m.prayers.rate7 * 100)} %</Text>}
+      </View>
+      <View style={card}>
+        <Text style={[s.label, { color: c.muted }]}>TÂCHES DU JOUR</Text>
+        {m.tasks.list.length === 0
+          ? <Text style={{ color: c.muted, marginTop: 6 }}>Rien de prévu pour aujourd’hui.</Text>
+          : m.tasks.list.map((t) => <Text key={t.id} style={{ color: c.text, marginTop: 6 }}>{t.title}</Text>)}
+      </View>
+      <View style={card}>
+        <Text style={[s.label, { color: c.muted }]}>VALEUR NETTE</Text>
+        {m.money.netWorth === null
+          ? <Text style={{ color: c.muted, marginTop: 6 }}>Aucun compte ajouté.</Text>
+          : <Text style={[s.value, { color: c.text }]}>{new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD' }).format(m.money.netWorth / 100)}</Text>}
       </View>
       <Pressable onPress={() => supabase!.auth.signOut()}>
         <Text style={{ color: c.muted }}>Se déconnecter</Text>
@@ -102,5 +123,7 @@ const s = StyleSheet.create({
   brand: { fontSize: 13, letterSpacing: 1.2, fontWeight: '600', marginVertical: 24 },
   input: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 16 },
   button: { borderRadius: 8, padding: 14, alignItems: 'center' },
-  card: { borderWidth: 1, borderRadius: 10, padding: 18 },
+  card: { borderWidth: 1, borderRadius: radius.md, padding: 18 },
+  label: { fontSize: font.size.xs, letterSpacing: 0.8 },
+  value: { fontSize: font.size.xxl, fontWeight: '600', marginTop: 4 },
 });

@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
-  transpilePackages: ['@lifeos/core'],
+  transpilePackages: ['@lifeos/core', '@lifeos/ui'],
   poweredByHeader: false,
   async headers() {
     return [{

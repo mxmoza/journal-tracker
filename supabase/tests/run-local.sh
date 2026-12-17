@@ -17,4 +17,7 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   echo "Migration : $(basename "$f")"
   "${PSQL[@]}" -d lifeos_test -f "$f"
 done
-"${PSQL[@]}" -d lifeos_test -f "$ROOT/supabase/tests/rls_test.sql"
+for t in "$ROOT"/supabase/tests/*_test.sql; do
+  echo "Tests : $(basename "$t")"
+  "${PSQL[@]}" -d lifeos_test -f "$t"
+done

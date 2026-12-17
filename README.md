@@ -9,6 +9,7 @@ Le plan d’architecture complet est dans le document « LIFE OS : plan d’arch
 | --- | --- |
 | `apps/web` | Application web Next.js (App Router), connexion Supabase par lien courriel |
 | `apps/mobile` | Application iOS et Android (Expo), connexion par code courriel |
+| `packages/ui` | Système de design : couleurs (clair et sombre, contraste vérifié), espacements, typographie |
 | `packages/core` | Calculs partagés (prières, séries, soldes, valeur nette, budgets, doublons), validation Zod |
 | `supabase/migrations` | Schéma PostgreSQL et sécurité par utilisateur (RLS) |
 | `supabase/tests` | Tests de sécurité sur un vrai Postgres local |
@@ -26,10 +27,17 @@ Le plan d’architecture complet est dans le document « LIFE OS : plan d’arch
 ```bash
 pnpm install
 pnpm --filter @lifeos/core test     # calculs partagés
+pnpm --filter @lifeos/ui test       # contraste des couleurs
+pnpm --filter @lifeos/web test      # rendu de l’aperçu et des paramètres
 pnpm db:test                        # migrations + tests RLS (Postgres local, utilisateur non root)
 pnpm --filter @lifeos/web dev       # http://localhost:3000
 pnpm --filter @lifeos/mobile start  # Expo
 ```
+
+## Avancement
+
+- **Phase 0** : monorepo, schéma, sécurité par utilisateur, CI.
+- **Phase 1** : système de design commun, navigation (barre latérale sur ordinateur, barre du bas sur mobile), aperçu calculé par la fonction SQL `overview()` à partir des vraies données, paramètres (profil, fuseau, thème, heures de rappel). Les sections pas encore construites le disent.
 
 ## Ce qui reste à connecter
 

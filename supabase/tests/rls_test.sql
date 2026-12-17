@@ -22,8 +22,8 @@ end $$;
 set client_min_messages = notice;
 
 -- Le trigger d'inscription a créé profils et préférences
-select pg_temp.check((select count(*) from public.profiles) = 2, 'profil créé à l''inscription');
-select pg_temp.check((select count(*) from public.notification_prefs) = 2, 'préférences créées à l''inscription');
+select pg_temp.check((select count(*) from public.profiles where id in ('00000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-00000000000b')) = 2, 'profil créé à l''inscription');
+select pg_temp.check((select count(*) from public.notification_prefs where user_id in ('00000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-00000000000b')) = 2, 'préférences créées à l''inscription');
 
 set role authenticated;
 
@@ -93,7 +93,7 @@ end $$;
 -- Les données de A sont intactes
 reset role;
 select pg_temp.check((select name from public.accounts where id = '10000000-0000-0000-0000-00000000000a') = 'Chèques A', 'compte de A intact');
-select pg_temp.check((select count(*) from public.transactions) = 1, 'transaction de A intacte');
+select pg_temp.check((select count(*) from public.transactions where user_id = '00000000-0000-0000-0000-00000000000a') = 1, 'transaction de A intacte');
 
 -- Doublon importé refusé
 do $$ begin

@@ -17,6 +17,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @lifeos/core test
       - run: pnpm --filter @lifeos/core typecheck
+      - run: pnpm --filter @lifeos/ui test
+      - run: pnpm --filter @lifeos/ui typecheck
+      - run: pnpm --filter @lifeos/web test
       - run: pnpm --filter @lifeos/mobile typecheck
       - run: pnpm --filter @lifeos/web build
         env:

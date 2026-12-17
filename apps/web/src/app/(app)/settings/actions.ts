@@ -1,0 +1,43 @@
+'use server';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { settingsInput } from '@lifeos/core';
+import { createClient } from '@/lib/supabase/server';
+import { THEME_COOKIE } from '@/lib/theme';
+
+export async function saveSettings(form: FormData) {
+  const parsed = settingsInput.safeParse({
+    display_name: String(form.get('display_name') ?? ''),
+    timezone: String(form.get('timezone') ?? ''),
+    theme: String(form.get('theme') ?? 'system'),
+    height_cm: String(form.get('height_cm') ?? ''),
+    morning_time: String(form.get('morning_time') ?? '').slice(0, 5),
+    evening_time: String(form.get('evening_time') ?? '').slice(0, 5),
+    morning_enabled: form.get('morning_enabled') === 'on',
+    evening_enabled: form.get('evening_enabled') === 'on',
+    task_reminders: form.get('task_reminders') === 'on',
+    weekly_report: form.get('weekly_report') === 'on',
+    monthly_report: form.get('monthly_report') === 'on',
+  });
+  if (!parsed.success) redirect('/settings?error=' + encodeURIComponent(parsed.error.issues[0]?.message ?? 'Valeur invalide'));
+  const s = parsed.data;
+
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const uid = claims?.claims?.sub;
+  if (!uid) redirect('/login');
+
+  // La RLS garantit qu'on ne peut modifier que ses propres lignes.
+  const [p, n] = await Promise.all([
+    supabase.from('profiles').update({ display_name: s.display_name, timezone: s.timezone, theme: s.theme, height_cm: s.height_cm }).eq('id', uid),
+    supabase.from('notification_prefs').update({
+      morning_time: s.morning_time, evening_time: s.evening_time, morning_enabled: s.morning_enabled,
+      evening_enabled: s.evening_enabled, task_reminders: s.task_reminders, weekly_report: s.weekly_report, monthly_report: s.monthly_report,
+    }).eq('user_id', uid),
+  ]);
+  const err = p.error ?? n.error;
+  if (err) redirect('/settings?error=' + encodeURIComponent('Enregistrement impossible : ' + err.message));
+
+  (await cookies()).set(THEME_COOKIE, s.theme, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', httpOnly: true, secure: process.env.NODE_ENV === 'production' });
+  redirect('/settings?saved=1');
+}

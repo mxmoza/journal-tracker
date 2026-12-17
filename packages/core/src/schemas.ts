@@ -44,3 +44,23 @@ export const eveningCheckinInput = z.object({
 });
 
 export type TransactionInput = z.infer<typeof transactionInput>;
+
+const quarterTime = z.string().regex(/^([01]\d|2[0-3]):(00|15|30|45)$/, 'Choisis une heure au quart d’heure');
+
+/** Paramètres : mêmes règles que les contraintes SQL (fuseau valide, heures au quart d'heure). */
+export const settingsInput = z.object({
+  display_name: z.string().trim().max(80).transform((s) => (s === '' ? null : s)),
+  timezone: z.string().refine((tz) => {
+    try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; }
+  }, 'Fuseau horaire inconnu'),
+  theme: z.enum(['system', 'light', 'dark']),
+  height_cm: z.union([z.literal('').transform(() => null), z.coerce.number().min(50).max(260)]),
+  morning_time: quarterTime,
+  evening_time: quarterTime,
+  morning_enabled: z.boolean(),
+  evening_enabled: z.boolean(),
+  task_reminders: z.boolean(),
+  weekly_report: z.boolean(),
+  monthly_report: z.boolean(),
+});
+export type SettingsInput = z.infer<typeof settingsInput>;

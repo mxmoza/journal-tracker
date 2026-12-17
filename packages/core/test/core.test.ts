@@ -122,3 +122,20 @@ describe('questions dynamiques', () => {
     expect(isVisible({ question: 'mood', gte: 4 }, { mood: 'x' })).toBe(false);
   });
 });
+
+import { settingsInput } from '../src';
+describe('paramètres', () => {
+  const base = { display_name: ' Moza ', timezone: 'America/Toronto', theme: 'dark', height_cm: '178', morning_time: '06:45', evening_time: '21:30',
+    morning_enabled: true, evening_enabled: false, task_reminders: true, weekly_report: true, monthly_report: false };
+  it('nettoie et valide', () => {
+    const r = settingsInput.parse(base);
+    expect(r.display_name).toBe('Moza');
+    expect(r.height_cm).toBe(178);
+    expect(settingsInput.parse({ ...base, display_name: '', height_cm: '' })).toMatchObject({ display_name: null, height_cm: null });
+  });
+  it('refuse un fuseau inconnu ou une heure hors quart d’heure', () => {
+    expect(settingsInput.safeParse({ ...base, timezone: 'Mars/Olympus' }).success).toBe(false);
+    expect(settingsInput.safeParse({ ...base, morning_time: '07:10' }).success).toBe(false);
+    expect(settingsInput.safeParse({ ...base, height_cm: '20' }).success).toBe(false);
+  });
+});
