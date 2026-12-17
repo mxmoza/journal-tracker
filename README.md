@@ -38,6 +38,7 @@ pnpm --filter @lifeos/mobile start  # Expo
 
 - **Phase 0** : monorepo, schéma, sécurité par utilisateur, CI.
 - **Phase 1** : système de design commun, navigation (barre latérale sur ordinateur, barre du bas sur mobile), aperçu calculé par la fonction SQL `overview()` à partir des vraies données, paramètres (profil, fuseau, thème, heures de rappel). Les sections pas encore construites le disent.
+- **Phase 2** : suivi quotidien. Bilan du matin (humeur, sommeil, questions, habitudes) et du soir (5 prières, Coran, entraînement, cardio, eau, travail, repas, préparation au sommeil, bilan personnel). Les questions conditionnelles s’affichent selon les réponses ; habitudes et questions se personnalisent dans `/daily/setup` (archivage sans perte d’historique). Jours passés via `/daily?date=` et calendrier `/daily/history`. Enregistrement atomique par la fonction SQL `save_checkin()`, qui revérifie chaque champ et recalcule les stats du jour. Même écran sur mobile (onglet Suivi).
 
 ## Ce qui reste à connecter
 

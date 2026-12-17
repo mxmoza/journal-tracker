@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import type { Session } from '@supabase/supabase-js';
 import { overviewModel, todayIn, type OverviewModel, type OverviewRaw } from '@lifeos/core';
-import { font, palette, radius, type ColorName } from '@lifeos/ui';
+import { Daily } from './Daily';
 import { isConfigured, supabase } from './supabase';
-
-type Colors = Record<ColorName | 'muted', string>;
-
-// Mêmes couleurs que le web : une seule source dans @lifeos/ui
-const light: Colors = { ...palette.light, muted: palette.light.text2 };
-const dark: Colors = { ...palette.dark, muted: palette.dark.text2 };
+import { dark, light, s, type Colors } from './theme';
 
 export default function App() {
   const c = useColorScheme() === 'dark' ? dark : light;
@@ -36,7 +31,7 @@ export default function App() {
       ) : loading ? (
         <ActivityIndicator />
       ) : session ? (
-        <Overview c={c} />
+        <Signed c={c} />
       ) : (
         <Login c={c} />
       )}
@@ -74,6 +69,26 @@ function Login({ c }: { c: Colors }) {
         <Text style={{ color: c.onAccent, fontWeight: '600' }}>{sent ? 'Valider le code' : 'Recevoir un code'}</Text>
       </Pressable>
       {msg && <Text style={{ color: c.muted }}>{msg}</Text>}
+    </View>
+  );
+}
+
+/** Deux écrans pour l'instant : l'aperçu et le suivi quotidien. */
+function Signed({ c }: { c: Colors }) {
+  const [tab, setTab] = useState<'overview' | 'daily'>('overview');
+  return (
+    <View style={{ flex: 1, gap: 12 }}>
+      <View style={s.row} accessibilityRole="tablist">
+        {([['overview', 'Aperçu'], ['daily', 'Suivi']] as const).map(([k, l]) => (
+          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)}
+            style={[s.chip, { borderColor: tab === k ? c.accent : c.border, backgroundColor: tab === k ? c.accent : 'transparent' }]}>
+            <Text style={{ color: tab === k ? c.onAccent : c.text2 }}>{l}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+        {tab === 'overview' ? <Overview c={c} /> : <Daily c={c} />}
+      </ScrollView>
     </View>
   );
 }
@@ -117,13 +132,3 @@ function Overview({ c }: { c: Colors }) {
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  root: { flex: 1, padding: 24 },
-  brand: { fontSize: 13, letterSpacing: 1.2, fontWeight: '600', marginVertical: 24 },
-  input: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 16 },
-  button: { borderRadius: 8, padding: 14, alignItems: 'center' },
-  card: { borderWidth: 1, borderRadius: radius.md, padding: 18 },
-  label: { fontSize: font.size.xs, letterSpacing: 0.8 },
-  value: { fontSize: font.size.xxl, fontWeight: '600', marginTop: 4 },
-});
