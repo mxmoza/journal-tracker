@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import {
-  WORKOUT_KINDS, groupTasks, healthModel, taskInput, todayIn, weighInInput, type HealthModel, type HealthRaw, type TaskRow,
+  HEALTH_SOURCES, WORKOUT_KINDS, groupTasks, workoutInput, type WorkoutKind, healthModel, taskInput, todayIn, weighInInput, type HealthModel, type HealthRaw, type TaskRow,
 } from '@lifeos/core';
 import { supabase } from './supabase';
+import { getHealthReader, syncHealth } from './health';
 import { s, type Colors } from './theme';
 
 const nf = (n: number, d = 1) => new Intl.NumberFormat('fr-CA', { maximumFractionDigits: d }).format(n);
-function useToday() {
+export function useToday() {
   const [today, setToday] = useState<string | null>(null);
   useEffect(() => {
     supabase!.from('profiles').select('timezone').single().then(({ data }) => setToday(todayIn(data?.timezone ?? 'America/Toronto')));
@@ -22,6 +23,37 @@ export function Health({ c }: { c: Colors }) {
   const [err, setErr] = useState<string | null>(null);
   const [kg, setKg] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const [kind, setKind] = useState<WorkoutKind>('strength');
+  const [minutes, setMinutes] = useState('');
+  const [sync, setSync] = useState<{ last: string | null; tz: string } | null>(null);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const health = getHealthReader();
+  useEffect(() => {
+    if (!health.source) return;
+    Promise.all([
+      supabase!.from('health_sync_state').select('last_synced_at').eq('source', health.source).maybeSingle(),
+      supabase!.from('profiles').select('timezone').single(),
+    ]).then(([st, p]) => setSync({ last: st.data?.last_synced_at ?? null, tz: p.data?.timezone ?? 'America/Toronto' }));
+  }, [health.source]);
+
+  async function runSync() {
+    if (!health.ok || !sync) return;
+    try {
+      const r = await syncHealth(health.reader, sync.tz, sync.last);
+      setSyncMsg(`${r.weigh_ins_saved} pesée(s) et ${r.workouts_added + r.workouts_updated} séance(s) importées${r.weigh_ins_kept_manual ? `, ${r.weigh_ins_kept_manual} pesée(s) manuelle(s) gardée(s)` : ''}.`);
+      load();
+    } catch (e) { setSyncMsg(e instanceof Error ? e.message : 'Synchro impossible'); }
+  }
+
+  async function addWorkout() {
+    const p = workoutInput.safeParse({ date: today, kind, duration_min: minutes, distance_km: '', calories: '', note: '', sets: [] });
+    if (!p.success) return setMsg(p.error.issues[0]?.message ?? 'Séance invalide');
+    const w = p.data;
+    const { error } = await supabase!.rpc('save_workout', { p_id: null, p_date: w.date, p_kind: w.kind, p_duration: w.duration_min,
+      p_distance: w.distance_km, p_calories: w.calories, p_note: w.note, p_sets: [] });
+    if (error) return setMsg(error.message);
+    setMinutes(''); setMsg('Séance enregistrée.'); load();
+  }
   const load = useCallback(async () => {
     if (!today) return;
     const { data, error } = await supabase!.rpc('health_summary', { p_today: today, p_days: 30 });
@@ -63,8 +95,36 @@ export function Health({ c }: { c: Colors }) {
         {m.workouts.slice(0, 5).map((w) => (
           <Text key={w.id} style={{ color: c.text2 }}>{w.date} · {WORKOUT_KINDS[w.kind]}{w.duration_min ? ` · ${w.duration_min} min` : ''}</Text>
         ))}
-        <Text style={{ color: c.text3 }}>Les séances se saisissent sur le web pour l’instant.</Text>
       </View>
+      <View style={card}>
+        <Text style={[s.label, { color: c.muted }]}>SÉANCE D’AUJOURD’HUI</Text>
+        <View style={s.row}>
+          {(Object.keys(WORKOUT_KINDS) as WorkoutKind[]).map((k) => (
+            <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="radio" accessibilityState={{ selected: kind === k }}
+              style={[s.chip, { borderColor: kind === k ? c.accent : c.border, backgroundColor: kind === k ? c.accent : 'transparent' }]}>
+              <Text style={{ color: kind === k ? c.onAccent : c.text2 }}>{WORKOUT_KINDS[k]}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={s.row}>
+          <TextInput style={[s.input, { flex: 1, borderColor: c.border, color: c.text, backgroundColor: c.bg }]} placeholder="Durée (min)"
+            placeholderTextColor={c.muted} keyboardType="number-pad" value={minutes} onChangeText={setMinutes} accessibilityLabel="Durée en minutes" />
+          <Pressable style={[s.button, { backgroundColor: c.accent }]} onPress={addWorkout}><Text style={{ color: c.onAccent, fontWeight: '600' }}>Ajouter</Text></Pressable>
+        </View>
+        <Text style={{ color: c.text3, fontSize: 12 }}>Exercices et séries : sur le web.</Text>
+      </View>
+      {health.source && (
+        <View style={card}>
+          <Text style={[s.label, { color: c.muted }]}>{HEALTH_SOURCES[health.source].toUpperCase()}</Text>
+          {health.ok ? (
+            <>
+              <Text style={{ color: c.text2 }}>{sync?.last ? `Dernière synchro : ${new Date(sync.last).toLocaleString('fr-CA')}` : 'Jamais synchronisé.'}</Text>
+              <Pressable style={[s.button, { backgroundColor: c.accent }]} onPress={runSync}><Text style={{ color: c.onAccent, fontWeight: '600' }}>Importer poids et séances</Text></Pressable>
+            </>
+          ) : <Text style={{ color: c.text3 }}>{health.reason}</Text>}
+          {syncMsg && <Text style={{ color: c.text2 }}>{syncMsg}</Text>}
+        </View>
+      )}
     </View>
   );
 }

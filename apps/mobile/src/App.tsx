@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, SafeAreaView, ScrollView, Text, TextInput, View, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import type { Session } from '@supabase/supabase-js';
-import { overviewModel, todayIn, type OverviewModel, type OverviewRaw } from '@lifeos/core';
+import { MOBILE_BAR, MOBILE_MORE, MOBILE_TABS, overviewModel, tabForLink, todayIn, type MobileTab, type OverviewModel, type OverviewRaw } from '@lifeos/core';
 import { Daily } from './Daily';
 import { Finance } from './Finance';
 import { Health, Tasks } from './Life';
 import { Analytics } from './Analytics';
+import { Agenda, Goals, Settings } from './More';
 import * as Notifications from 'expo-notifications';
 import { Reminders, setupReminders } from './Reminders';
 import { isConfigured, supabase } from './supabase';
@@ -78,26 +79,54 @@ function Login({ c }: { c: Colors }) {
   );
 }
 
-/** Écrans mobiles : aperçu, suivi, tâches, santé, finances, stats. */
+/** Écrans mobiles : 4 onglets en bas plus « Plus », comme sur le web. */
 function Signed({ c }: { c: Colors }) {
-  const [tab, setTab] = useState<'overview' | 'daily' | 'tasks' | 'health' | 'finance' | 'stats' | 'reminders'>('overview');
+  const [tab, setTab] = useState<MobileTab>('overview');
   // Si les notifications sont déjà autorisées, remettre les rappels à jour avec les heures des réglages.
   useEffect(() => {
     Notifications.getPermissionsAsync().then((p) => { if (p.granted) void setupReminders().catch(() => {}); }).catch(() => {});
   }, []);
+  // Toucher un rappel ouvre l'onglet qui correspond à son lien.
+  const last = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!last) return;
+    const link = last.notification.request.content.data?.link;
+    setTab(tabForLink(typeof link === 'string' ? link : null));
+  }, [last]);
+
+  const screen = tab === 'overview' ? <Overview c={c} /> : tab === 'daily' ? <Daily c={c} /> : tab === 'tasks' ? <Tasks c={c} />
+    : tab === 'finance' ? <Finance c={c} /> : tab === 'health' ? <Health c={c} /> : tab === 'goals' ? <Goals c={c} />
+    : tab === 'agenda' ? <Agenda c={c} /> : tab === 'stats' ? <Analytics c={c} /> : tab === 'reminders' ? <Reminders c={c} />
+    : tab === 'settings' ? <Settings c={c} /> : <MoreMenu c={c} onPick={setTab} />;
+  const inMore = MOBILE_MORE.includes(tab);
   return (
-    <View style={{ flex: 1, gap: 12 }}>
-      <View style={[s.row, { flexWrap: 'wrap' }]} accessibilityRole="tablist">
-        {([['overview', 'Aperçu'], ['daily', 'Suivi'], ['tasks', 'Tâches'], ['health', 'Santé'], ['finance', 'Finances'], ['stats', 'Stats'], ['reminders', 'Rappels']] as const).map(([k, l]) => (
-          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)}
-            style={[s.chip, { borderColor: tab === k ? c.accent : c.border, backgroundColor: tab === k ? c.accent : 'transparent' }]}>
-            <Text style={{ color: tab === k ? c.onAccent : c.text2 }}>{l}</Text>
-          </Pressable>
-        ))}
+    <View style={{ flex: 1 }}>
+      <Text style={[s.title, { color: c.text }]} accessibilityRole="header">{MOBILE_TABS[tab]}</Text>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">{screen}</ScrollView>
+      <View style={[s.tabbar, { borderColor: c.border, backgroundColor: c.bg }]} accessibilityRole="tablist">
+        {MOBILE_BAR.map((k) => {
+          const on = tab === k || (k === 'more' && inMore);
+          return (
+            <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={s.tabItem}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: on ? c.accent : 'transparent' }} />
+              <Text style={{ color: on ? c.text : c.text3, fontSize: 12, fontWeight: on ? '600' : '400' }}>{MOBILE_TABS[k]}</Text>
+            </Pressable>
+          );
+        })}
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-        {tab === 'overview' ? <Overview c={c} /> : tab === 'daily' ? <Daily c={c} /> : tab === 'tasks' ? <Tasks c={c} /> : tab === 'health' ? <Health c={c} /> : tab === 'stats' ? <Analytics c={c} /> : tab === 'reminders' ? <Reminders c={c} /> : <Finance c={c} />}
-      </ScrollView>
+    </View>
+  );
+}
+
+function MoreMenu({ c, onPick }: { c: Colors; onPick: (t: MobileTab) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      {MOBILE_MORE.map((k) => (
+        <Pressable key={k} onPress={() => onPick(k)} accessibilityRole="button"
+          style={[s.card, { backgroundColor: c.surface, borderColor: c.border, paddingVertical: 14 }]}>
+          <Text style={{ color: c.text, fontSize: 16 }}>{MOBILE_TABS[k]}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -135,9 +164,6 @@ function Overview({ c }: { c: Colors }) {
           ? <Text style={{ color: c.muted, marginTop: 6 }}>Aucun compte ajouté.</Text>
           : <Text style={[s.value, { color: c.text }]}>{new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD' }).format(m.money.netWorth / 100)}</Text>}
       </View>
-      <Pressable onPress={() => supabase!.auth.signOut()}>
-        <Text style={{ color: c.muted }}>Se déconnecter</Text>
-      </Pressable>
     </View>
   );
 }

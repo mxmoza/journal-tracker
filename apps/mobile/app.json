@@ -8,13 +8,29 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.lifeos.mobile",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
-      "package": "app.lifeos.mobile"
+      "package": "app.lifeos.mobile",
+      "versionCode": 1,
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ]
     },
     "plugins": [
-      "expo-notifications"
-    ]
+      [
+        "expo-notifications",
+        {
+          "color": "#2F4A3F"
+        }
+      ]
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }

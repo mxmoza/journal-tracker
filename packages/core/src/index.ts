@@ -9,3 +9,4 @@ export * from './finance';
 export * from './life';
 export * from './analytics';
 export * from './notifications';
+export * from './mobile';

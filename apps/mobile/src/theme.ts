@@ -9,6 +9,9 @@ export const dark: Colors = { ...palette.dark, muted: palette.dark.text2 };
 
 export const s = StyleSheet.create({
   root: { flex: 1, padding: 24 },
+  title: { fontSize: font.size.xl, fontWeight: '600', marginBottom: 12 },
+  tabbar: { flexDirection: 'row', borderTopWidth: 1, paddingTop: 8, marginHorizontal: -24, paddingHorizontal: 8 },
+  tabItem: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 6, minHeight: 44 },
   brand: { fontSize: 13, letterSpacing: 1.2, fontWeight: '600', marginVertical: 24 },
   input: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 16 },
   button: { borderRadius: 8, padding: 14, alignItems: 'center' },
