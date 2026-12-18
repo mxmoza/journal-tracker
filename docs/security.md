@@ -20,14 +20,15 @@
 - HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`.
 - Page de connexion : l'adresse ne transporte qu'un code d'erreur, jamais un texte affiché tel quel. Le lien de connexion utilise `NEXT_PUBLIC_SITE_URL` quand il est défini.
 - Déconnexion refusée si la requête vient d'un autre site.
+- Messages après une action (« enregistré », « impossible… ») : le texte n'est jamais dans l'adresse. Le serveur le pose dans un cookie httpOnly de 2 minutes (`lifeos-flash`), et l'adresse ne porte qu'un identifiant aléatoire (`?n=`) ; la page n'affiche le message que si les deux correspondent (`src/lib/flash.ts`). Un lien piégé ne peut donc rien faire afficher.
 - Server Actions : Next.js vérifie l'origine ; chaque entrée est validée par Zod puis par la base.
 
 **Dépendances** : la CI échoue si une faille haute ou critique touche une dépendance de production (`pnpm audit --prod --audit-level high`). Aujourd'hui : 2 failles modérées dans `minimatch`, utilisé seulement par l'outillage de build d'Expo, pas dans l'app.
 
+**Mobile** : la session Supabase est chiffrée (AES-256) avant d'aller dans AsyncStorage ; la clé, neuve à chaque écriture, reste dans le trousseau du téléphone (`expo-secure-store`, lisible seulement téléphone déverrouillé, jamais copiée vers un autre appareil). Une ancienne session en clair est effacée : il faut se reconnecter une fois. Voir `apps/mobile/src/sessionStorage.ts`.
+
 ## Limites connues, à reprendre
 
-- Les pages connectées affichent encore le message d'erreur transmis dans l'adresse (`?error=`). React l'affiche en texte (aucun HTML possible), et il faut être connecté pour le voir, mais un lien piégé pourrait y mettre une phrase trompeuse. À remplacer par des codes, comme sur la page de connexion.
-- Mobile : la session est gardée dans AsyncStorage, non chiffré. À passer sur `expo-secure-store` (avec chiffrement par clé, car SecureStore limite la taille) avant la publication.
 - La limite de demandes de lien de connexion est celle de Supabase Auth (à régler dans Authentication > Rate Limits).
 - Pas de test de bout en bout dans un vrai navigateur ni sur un vrai téléphone : l'environnement de développement n'en a pas. À ajouter (Playwright, Maestro) une fois Supabase branché.
 

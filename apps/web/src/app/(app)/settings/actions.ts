@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { settingsInput } from '@lifeos/core';
 import { createClient } from '@/lib/supabase/server';
 import { THEME_COOKIE } from '@/lib/theme';
+import { flashUrl } from '@/lib/flash';
 
 export async function saveSettings(form: FormData) {
   const parsed = settingsInput.safeParse({
@@ -24,7 +25,7 @@ export async function saveSettings(form: FormData) {
     email_enabled: form.get('email_enabled') === 'on',
     push_enabled: form.get('push_enabled') === 'on',
   });
-  if (!parsed.success) redirect('/settings?error=' + encodeURIComponent(parsed.error.issues[0]?.message ?? 'Valeur invalide'));
+  if (!parsed.success) redirect(await flashUrl('/settings', 'error', parsed.error.issues[0]?.message ?? 'Valeur invalide'));
   const s = parsed.data;
 
   const supabase = await createClient();
@@ -43,19 +44,19 @@ export async function saveSettings(form: FormData) {
     }).eq('user_id', uid),
   ]);
   const err = p.error ?? n.error;
-  if (err) redirect('/settings?error=' + encodeURIComponent('Enregistrement impossible : ' + err.message));
+  if (err) redirect(await flashUrl('/settings', 'error', 'Enregistrement impossible : ' + err.message));
 
   (await cookies()).set(THEME_COOKIE, s.theme, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', httpOnly: true, secure: process.env.NODE_ENV === 'production' });
-  redirect('/settings?saved=1');
+  redirect(await flashUrl('/settings', 'saved', 'Paramètres enregistrés.'));
 }
 
 /** Suppression définitive : la base exige le mot SUPPRIMER, puis efface le compte et tout ce qui lui appartient. */
 export async function deleteAccount(form: FormData) {
   const confirm = String(form.get('confirm') ?? '').trim();
-  if (confirm !== 'SUPPRIMER') redirect('/settings?error=' + encodeURIComponent('Tape SUPPRIMER pour confirmer la suppression.'));
+  if (confirm !== 'SUPPRIMER') redirect(await flashUrl('/settings', 'error', 'Tape SUPPRIMER pour confirmer la suppression.'));
   const supabase = await createClient();
   const { error } = await supabase.rpc('delete_my_account', { p_confirm: confirm });
-  if (error) redirect('/settings?error=' + encodeURIComponent('Suppression impossible pour le moment.'));
+  if (error) redirect(await flashUrl('/settings', 'error', 'Suppression impossible pour le moment.'));
   await supabase.auth.signOut();
   redirect('/login?deleted=1');
 }

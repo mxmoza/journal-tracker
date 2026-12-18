@@ -5,12 +5,14 @@ import { WorkoutForm } from '@/components/WorkoutForm';
 import { shortDate } from '@/lib/format';
 import { financeContext } from '@/lib/finance';
 import { deleteWeighIn, deleteWorkout, saveNutrition, saveTargets, saveWeighIn, saveWorkout } from './actions';
+import { readFlash } from '@/lib/flash';
 
 export const dynamic = 'force-dynamic';
 const nf = (n: number, d = 0) => new Intl.NumberFormat('fr-CA', { maximumFractionDigits: d }).format(n);
 
-export default async function HealthPage({ searchParams }: { searchParams: Promise<{ days?: string; edit?: string; saved?: string; error?: string }> }) {
+export default async function HealthPage({ searchParams }: { searchParams: Promise<{ days?: string; edit?: string; n?: string }> }) {
   const sp = await searchParams;
+  const flash = await readFlash(sp.n);
   const days = sp.days === '7' ? 7 : sp.days === '90' ? 90 : 30;
   const { supabase, today } = await financeContext();
   const [h, wi] = await Promise.all([
@@ -28,7 +30,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
         <h1>Santé</h1>
         <nav className="head-links" aria-label="Période">{[7, 30, 90].map((d) => <Link key={d} href={`/health?days=${d}`} aria-current={d === days ? 'page' : undefined}>{d} jours</Link>)}</nav>
       </div>
-      <Notices saved={sp.saved} error={sp.error} />
+      <Notices {...flash} />
       <div className="grid">
         <article className="card span-3" aria-labelledby="h-w"><h2 id="h-w">Poids</h2>
           {m.latest ? <><div className="value">{nf(m.latest.kg, 1)} kg</div>

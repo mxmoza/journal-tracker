@@ -2,11 +2,12 @@ import { SettingsForm } from '@/components/SettingsForm';
 import { createClient } from '@/lib/supabase/server';
 import { DataControls } from '@/components/DataControls';
 import { deleteAccount, saveSettings } from './actions';
+import { readFlash } from '@/lib/flash';
 
 export const dynamic = 'force-dynamic';
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { saved, error } = await searchParams;
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
+  const { saved, error } = await readFlash((await searchParams).n);
   const supabase = await createClient();
   const [{ data: claims }, { data: profile }, { data: prefs }] = await Promise.all([
     supabase.auth.getClaims(),
@@ -18,7 +19,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <div className="page-head"><h1>Paramètres</h1></div>
-      {saved && <p className="notice ok" role="status" style={{ maxWidth: 560 }}>Paramètres enregistrés.</p>}
+      {saved && <p className="notice ok" role="status" style={{ maxWidth: 560 }}>{saved}</p>}
       {error && <p className="notice err" role="alert" style={{ maxWidth: 560 }}>{error}</p>}
       <SettingsForm
         action={saveSettings}

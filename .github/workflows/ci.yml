@@ -22,6 +22,7 @@ jobs:
       - run: pnpm --filter @lifeos/ui test
       - run: pnpm --filter @lifeos/ui typecheck
       - run: pnpm --filter @lifeos/web test
+      - run: pnpm --filter @lifeos/mobile test
       - run: pnpm --filter @lifeos/mobile typecheck
       - run: pnpm --filter @lifeos/web build
         env:

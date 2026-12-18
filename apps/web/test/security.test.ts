@@ -46,3 +46,35 @@ describe('protection contre les requêtes venues d’un autre site', () => {
     expect(isSameOrigin('https://lifeos.app/auth/signout', 'null')).toBe(false);
   });
 });
+
+describe('messages après une action (flash)', () => {
+  it("n'affiche un message que si le cookie posé par le serveur porte l'identifiant de l'adresse", async () => {
+    const { encodeFlash, matchFlash, newFlashId } = await import('../src/lib/flash');
+    const id = newFlashId();
+    const cookie = encodeFlash({ id, kind: 'error', msg: 'Enregistrement impossible.' });
+    expect(matchFlash(cookie, id)).toEqual({ error: 'Enregistrement impossible.' });
+    expect(matchFlash(cookie, newFlashId())).toEqual({});
+    expect(matchFlash(undefined, id)).toEqual({});
+    expect(matchFlash(cookie, undefined)).toEqual({});
+  });
+  it('ignore un texte glissé dans l’adresse ou un cookie abîmé', async () => {
+    const { encodeFlash, matchFlash } = await import('../src/lib/flash');
+    const cookie = encodeFlash({ id: 'abcdefghijklmnop', kind: 'saved', msg: 'ok' });
+    expect(matchFlash(cookie, 'Ton compte est bloqué, appelle le 555')).toEqual({});
+    expect(matchFlash('%7Bpas-du-json', 'abcdefghijklmnop')).toEqual({});
+    expect(matchFlash(encodeURIComponent(JSON.stringify({ id: 'abcdefghijklmnop', kind: 'autre', msg: 'x' })), 'abcdefghijklmnop')).toEqual({});
+  });
+  it('retire les anciens paramètres de message de l’adresse de retour', async () => {
+    const { withFlashParam } = await import('../src/lib/flash');
+    expect(withFlashParam('/finance/transactions?month=2026-12&error=Piège&saved=x&n=old', 'abcdefghijklmnop'))
+      .toBe('/finance/transactions?month=2026-12&n=abcdefghijklmnop');
+    expect(withFlashParam('/goals', 'abcdefghijklmnop')).toBe('/goals?n=abcdefghijklmnop');
+  });
+  it('ne renvoie que dans la section demandée', async () => {
+    const { safeBack } = await import('../src/lib/actions');
+    expect(safeBack('/health?days=30', '/health')).toBe('/health?days=30');
+    expect(safeBack('https://evil.example/health', '/health')).toBe('/health');
+    expect(safeBack('/health//evil.example', '/health')).toBe('/health');
+    expect(safeBack('/health\\evil', '/health')).toBe('/health');
+  });
+});

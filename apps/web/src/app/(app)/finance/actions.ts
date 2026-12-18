@@ -28,14 +28,14 @@ export async function addAccount(f: FormData) {
   const { supabase, uid } = await financeContext();
   const { error } = await supabase.from('accounts').insert({ ...p.data, user_id: uid });
   if (error) return fail(f, 'Ajout impossible : ' + error.message);
-  ok(f, 'Compte ajouté.');
+  await ok(f, 'Compte ajouté.');
 }
 export async function setAccountArchived(f: FormData) {
   const { supabase } = await financeContext();
   const archived = str(f, 'archived') === 'true';
   const { error } = await supabase.from('accounts').update({ archived }).eq('id', str(f, 'id'));
   if (error) return fail(f, 'Modification impossible : ' + error.message);
-  ok(f, archived ? 'Compte archivé. Ses transactions restent dans l’historique.' : 'Compte réactivé.');
+  await ok(f, archived ? 'Compte archivé. Ses transactions restent dans l’historique.' : 'Compte réactivé.');
 }
 
 // ----------------------------------------------------------- transactions
@@ -52,7 +52,7 @@ export async function addTransaction(f: FormData) {
   if (p.data.date > today) return fail(f, 'La date ne peut pas être dans le futur. Utilise une récurrence pour planifier.');
   const { error } = await supabase.from('transactions').insert({ ...p.data, user_id: uid });
   if (error) return fail(f, 'Ajout impossible : ' + error.message);
-  ok(f, 'Transaction ajoutée.');
+  await ok(f, 'Transaction ajoutée.');
 }
 export async function updateTransaction(f: FormData) {
   const p = readTx(f);
@@ -61,20 +61,20 @@ export async function updateTransaction(f: FormData) {
   if (p.data.date > today) return fail(f, 'La date ne peut pas être dans le futur.');
   const { error } = await supabase.from('transactions').update(p.data).eq('id', str(f, 'id'));
   if (error) return fail(f, 'Modification impossible : ' + error.message);
-  ok(f, 'Transaction modifiée.');
+  await ok(f, 'Transaction modifiée.');
 }
 export async function deleteTransaction(f: FormData) {
   const { supabase } = await financeContext();
   const { error } = await supabase.from('transactions').delete().eq('id', str(f, 'id'));
   if (error) return fail(f, 'Suppression impossible : ' + error.message);
-  ok(f, 'Transaction supprimée.');
+  await ok(f, 'Transaction supprimée.');
 }
 export async function markNotDuplicate(f: FormData) {
   const ids = str(f, 'ids').split(',').filter(Boolean);
   const { supabase } = await financeContext();
   const { error } = await supabase.from('transactions').update({ not_duplicate: true }).in('id', ids);
   if (error) return fail(f, 'Modification impossible : ' + error.message);
-  ok(f, 'Noté : ce ne sont pas des doublons.');
+  await ok(f, 'Noté : ce ne sont pas des doublons.');
 }
 
 // ------------------------------------------------------------- import CSV
@@ -110,7 +110,7 @@ export async function saveBudget(f: FormData) {
     { onConflict: 'user_id,category_id,month' },
   );
   if (error) return fail(f, 'Enregistrement impossible : ' + error.message);
-  ok(f, 'Budget enregistré.');
+  await ok(f, 'Budget enregistré.');
 }
 export async function copyBudgets(f: FormData) {
   const from = str(f, 'from'); const to = str(f, 'to');
@@ -122,7 +122,7 @@ export async function copyBudgets(f: FormData) {
     data.map((b) => ({ ...b, user_id: uid, month: `${to}-01` })), { onConflict: 'user_id,category_id,month', ignoreDuplicates: true },
   );
   if (e2) return fail(f, 'Copie impossible : ' + e2.message);
-  ok(f, 'Budgets du mois précédent copiés.');
+  await ok(f, 'Budgets du mois précédent copiés.');
 }
 export async function addGoal(f: FormData) {
   const p = savingsGoalInput.safeParse({ name: str(f, 'name'), target_amount: str(f, 'target_amount'), account_id: str(f, 'account_id'), target_date: str(f, 'target_date') });
@@ -130,7 +130,7 @@ export async function addGoal(f: FormData) {
   const { supabase, uid } = await financeContext();
   const { error } = await supabase.from('savings_goals').insert({ ...p.data, user_id: uid });
   if (error) return fail(f, 'Ajout impossible : ' + error.message);
-  ok(f, 'Objectif ajouté.');
+  await ok(f, 'Objectif ajouté.');
 }
 export async function addDebt(f: FormData) {
   const p = debtInput.safeParse({ name: str(f, 'name'), principal: str(f, 'principal'), interest_rate: str(f, 'interest_rate'), min_payment: str(f, 'min_payment'), account_id: str(f, 'account_id') });
@@ -138,7 +138,7 @@ export async function addDebt(f: FormData) {
   const { supabase, uid } = await financeContext();
   const { error } = await supabase.from('debts').insert({ ...p.data, user_id: uid });
   if (error) return fail(f, 'Ajout impossible : ' + error.message);
-  ok(f, 'Dette ajoutée.');
+  await ok(f, 'Dette ajoutée.');
 }
 export async function addRecurring(f: FormData) {
   const p = recurringInput.safeParse({
@@ -149,14 +149,14 @@ export async function addRecurring(f: FormData) {
   const { supabase, uid } = await financeContext();
   const { error } = await supabase.from('recurring_rules').insert({ ...p.data, user_id: uid });
   if (error) return fail(f, 'Ajout impossible : ' + error.message);
-  ok(f, 'Récurrence ajoutée. Elle s’inscrit d’elle-même à chaque échéance.');
+  await ok(f, 'Récurrence ajoutée. Elle s’inscrit d’elle-même à chaque échéance.');
 }
 export async function setRecurringActive(f: FormData) {
   const { supabase } = await financeContext();
   const active = str(f, 'active') === 'true';
   const { error } = await supabase.from('recurring_rules').update({ active }).eq('id', str(f, 'id'));
   if (error) return fail(f, error.message);
-  ok(f, active ? 'Récurrence reprise.' : 'Récurrence en pause.');
+  await ok(f, active ? 'Récurrence reprise.' : 'Récurrence en pause.');
 }
 
 const TABLES = { budget: 'budgets', goal: 'savings_goals', debt: 'debts', category: 'categories' } as const;
@@ -166,7 +166,7 @@ export async function deleteRow(f: FormData) {
   const { supabase } = await financeContext();
   const { error } = await supabase.from(t).delete().eq('id', str(f, 'id'));
   if (error) return fail(f, 'Suppression impossible : ' + error.message);
-  ok(f, 'Supprimé.');
+  await ok(f, 'Supprimé.');
 }
 export async function addCategory(f: FormData) {
   const name = str(f, 'name').trim(); const kind = str(f, 'kind');
@@ -175,11 +175,11 @@ export async function addCategory(f: FormData) {
   const { supabase, uid } = await financeContext();
   const { error } = await supabase.from('categories').insert({ name, kind, user_id: uid });
   if (error) return fail(f, error.code === '23505' ? 'Cette catégorie existe déjà.' : 'Ajout impossible : ' + error.message);
-  ok(f, 'Catégorie ajoutée.');
+  await ok(f, 'Catégorie ajoutée.');
 }
 export async function restoreCategories(f: FormData) {
   const { supabase } = await financeContext();
   const { error } = await supabase.rpc('restore_default_categories');
   if (error) return fail(f, error.message);
-  ok(f, 'Catégories par défaut remises.');
+  await ok(f, 'Catégories par défaut remises.');
 }

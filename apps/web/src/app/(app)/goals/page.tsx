@@ -3,6 +3,7 @@ import { Notices } from '@/components/Finance';
 import { pct, shortDate } from '@/lib/format';
 import { financeContext } from '@/lib/finance';
 import { addGoal, addUpdate, deleteGoal, setGoalStatus } from './actions';
+import { readFlash } from '@/lib/flash';
 
 export const dynamic = 'force-dynamic';
 const nf = (n: number) => new Intl.NumberFormat('fr-CA', { maximumFractionDigits: 2 }).format(Number(n));
@@ -52,8 +53,9 @@ function GoalCard({ g }: { g: GoalRaw }) {
   );
 }
 
-export default async function GoalsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function GoalsPage({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
   const sp = await searchParams;
+  const flash = await readFlash(sp.n);
   const { supabase, today } = await financeContext();
   const { data, error } = await supabase.rpc('goals_summary', { p_today: today });
   if (error) return <p className="notice err" role="alert">Impossible de charger tes objectifs : {error.message}.</p>;
@@ -63,7 +65,7 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <div className="page-head"><h1>Objectifs</h1></div>
-      <Notices saved={sp.saved} error={sp.error} />
+      <Notices {...flash} />
       <div className="grid">
         <section className="card span-8" aria-labelledby="g-active">
           <h2 id="g-active">En cours</h2>
