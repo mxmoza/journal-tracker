@@ -163,7 +163,7 @@ async function flush() {
   saveTimer = null;
   if (!S || !KEY) return;
   await kvSet('vault', await seal(S, KEY, SALT));
-  if (S._sync && !syncBusy && !LifeSync.eq(syncPayload(), S._syncBase)) syncSoon();
+  if (S._sync && !syncBusy && !LifeSync.eq(syncPayload(), S._syncBase)) syncSoon(200);
 }
 
 // ---------- Verrou ----------
@@ -382,15 +382,19 @@ function enter() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     hiddenAt = Date.now();
-    flush();
+    flush().then(() => S?._sync && !LifeSync.eq(syncPayload(), S._syncBase) && syncNow());
     // L'argent se re-floute dès que l'app passe en arrière-plan.
     if (S && moneyOpen) setMoney(false), tab === 'argent' && render();
   } else if (S && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS) {
     showLock();
-  } else if (S) syncSoon(300);
+  } else if (S) syncCheck();
 });
-window.addEventListener('online', () => S && syncSoon(500));
-setInterval(() => S?._sync && !document.hidden && syncNow(), 45000);
+window.addEventListener('online', () => S && syncSoon(300));
+// L'autre appareil voit les changements presque tout de suite :
+// vérification légère toutes les 3 s quand l'app est au premier plan, et dès qu'on y revient.
+window.addEventListener('focus', () => S && syncCheck());
+document.addEventListener('pointerdown', () => S && Date.now() - syncLastCheck > 2500 && syncCheck(), true);
+setInterval(() => S?._sync && !document.hidden && (document.hasFocus() || Date.now() - syncLastCheck > 12000) && syncCheck(), 3000);
 window.addEventListener('pagehide', () => flush());
 
 // ---------- Icônes ----------
@@ -1740,6 +1744,22 @@ const accOpts = () => S.accounts.map((a) => [a.id, a.name]);
 const LOCAL_SET = ['passkey', 'lastBackup', 'moneyBlur', 'theme'];
 let syncBusy = false;
 let syncTimer = null;
+let syncEtag = '';
+let syncSeen = '';
+let syncLastCheck = 0;
+// Vérifie s'il y a du neuf sur l'autre appareil ; ne télécharge que dans ce cas.
+async function syncCheck() {
+  const cfg = S?._sync;
+  if (!cfg || syncBusy || !navigator.onLine) return;
+  syncLastCheck = Date.now();
+  try {
+    const r = await LifeSync.latest(cfg, syncEtag);
+    if (!r.same) (syncEtag = r.etag), (syncSeen = r.version);
+  } catch {
+    return;
+  }
+  if (S?._sync && syncSeen && syncSeen !== S._sync.ver) syncNow();
+}
 function syncPayload() {
   const { _sync, _syncBase, ...d } = S;
   const st = { ...d.settings };
@@ -1807,7 +1827,28 @@ async function syncNow(manual) {
   let again = false;
   try {
     if (cfg.pair && Date.now() > cfg.pair.exp) LifeSync.drop(cfg, cfg.pair.id), delete cfg.pair;
-    for (let i = 0; i < 3; i++) {
+    // Chemin rapide : rien de neuf en ligne depuis notre dernière synchro → on envoie directement.
+    let fast = false;
+    if (S._syncBase && cfg.ver) {
+      const lt = await LifeSync.latest(cfg, '').catch(() => ({}));
+      if (lt.version && lt.version === cfg.ver) {
+        fast = true;
+        const local = syncPayload();
+        if (!LifeSync.eq(local, S._syncBase)) {
+          const pushed = await LifeSync.push(cfg, local);
+          await new Promise((r) => setTimeout(r, 1500));
+          const now = await LifeSync.version(cfg).catch(() => '');
+          if (now && pushed && now !== pushed) again = true;
+          else {
+            S._syncBase = local;
+            cfg.ver = syncSeen = pushed;
+            cfg.at = Date.now();
+            cfg.err = '';
+          }
+        }
+      }
+    }
+    for (let i = 0; i < 3 && !fast; i++) {
       const remote = await LifeSync.pull(cfg);
       if (!S?._sync) return;
       const local = syncPayload();
@@ -1826,7 +1867,7 @@ async function syncNow(manual) {
       // Les deux appareils ont écrit au même moment ? Si notre version a été remplacée,
       // on garde l'ancienne base : la prochaine fusion remettra nos changements.
       if (pushed) {
-        await new Promise((r) => setTimeout(r, 2000));
+        await new Promise((r) => setTimeout(r, 1500));
         const now = await LifeSync.version(cfg).catch(() => '');
         if (now && pushed !== '-' && now !== pushed) {
           again = true;
@@ -1834,6 +1875,7 @@ async function syncNow(manual) {
         }
       }
       S._syncBase = merged;
+      S._sync.ver = syncSeen = pushed && pushed !== '-' ? pushed : remote.version;
       S._sync.at = Date.now();
       S._sync.err = '';
       break;
@@ -1895,7 +1937,7 @@ async function syncStart(token) {
     if (own && login.toLowerCase() !== own.toLowerCase()) return toast(`Ce jeton est celui de ${login}, pas de ${own}`);
     await flush();
     const cfg = await LifeSync.create(token, syncPayload());
-    S._sync = { gist: cfg.gist, key: cfg.key, token: cfg.token, at: Date.now(), err: '' };
+    S._sync = { gist: cfg.gist, key: cfg.key, token: cfg.token, ver: cfg.version, at: Date.now(), err: '' };
     S._syncBase = syncPayload();
     await flush();
     $('#sheet').close();
@@ -2973,7 +3015,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 // Mises à jour automatiques
-const APP_VERSION = '4.7';
+const APP_VERSION = '4.8';
 if ('serviceWorker' in navigator) {
   let hadCtrl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
